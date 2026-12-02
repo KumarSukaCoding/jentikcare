@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "291423091242",
+    "project_id": "jentikcare",
+    "storage_bucket": "jentikcare.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:291423091242:android:546bf490fee4d62802a153",
+        "android_client_info": {
+          "package_name": "com.example.jentikcare_final"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBluGeeG2zsYJd4HqgrxftHByc_DwxPMEQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
