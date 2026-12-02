@@ -3,7 +3,19 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      function photoIsWithinSizeLimit() {
+        return !('photoBase64' in request.resource.data)
+          || (request.resource.data.photoBase64 is string
+              && request.resource.data.photoBase64.size() <= 900000);
+      }
+
+      allow read: if isOwner();
+      allow create, update: if isOwner() && photoIsWithinSizeLimit();
+      allow delete: if isOwner();
     }
   }
 }

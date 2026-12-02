@@ -2,7 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'auth_service.dart';
 import 'database_service.dart';
-import 'photo_cloud_storage_service.dart';
 
 class FirestoreSyncService {
   FirestoreSyncService._();
@@ -23,13 +22,11 @@ class FirestoreSyncService {
         final data = document.data();
         if (data['isDeleted'] == true) continue;
 
-        final photoPath = data['photoStoragePath'];
+        final photoBase64 = data['photoBase64'];
         if ((name == 'kelompok_rt' || name == 'rumah') &&
-            photoPath is String &&
-            photoPath.isNotEmpty) {
-          data['foto'] = await PhotoCloudStorageService.downloadBase64(
-            photoPath,
-          );
+            photoBase64 is String &&
+            photoBase64.isNotEmpty) {
+          data['foto'] = photoBase64;
         }
         documents.add({...data, 'cloud_id': document.id});
       }

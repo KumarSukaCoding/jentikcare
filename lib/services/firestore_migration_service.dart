@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth_service.dart';
 import 'database_service.dart';
-import 'photo_cloud_storage_service.dart';
+import 'photo_firestore_service.dart';
 
 typedef MigrationProgressCallback = void Function(
   int completed,
@@ -136,11 +136,7 @@ class FirestoreMigrationService {
         'migrationVersion': 1,
       };
       if (photo.isNotEmpty) {
-        data['photoStoragePath'] = await PhotoCloudStorageService.uploadBase64(
-          collection: 'kelompok_rt',
-          documentId: documentId,
-          photoBase64: photo,
-        );
+        data['photoBase64'] = PhotoFirestoreService.compressBase64(photo);
         completed++;
         onProgress?.call(completed, totalOperations, 'foto kelompok RT');
       }
@@ -163,11 +159,7 @@ class FirestoreMigrationService {
         'migrationVersion': 1,
       };
       if (photo.isNotEmpty) {
-        data['photoStoragePath'] = await PhotoCloudStorageService.uploadBase64(
-          collection: 'rumah',
-          documentId: documentId,
-          photoBase64: photo,
-        );
+        data['photoBase64'] = PhotoFirestoreService.compressBase64(photo);
         completed++;
         onProgress?.call(completed, totalOperations, 'foto rumah');
       }
@@ -196,7 +188,14 @@ class FirestoreMigrationService {
     }
 
     for (var start = 0; start < writes.length; start += _batchSize) {
-      final end = min(start + _batchSize, writes.length);
+      var end = start;
+      var batchBytes = 0;
+      while (end < writes.length && end - start < _batchSize) {
+        final writeBytes = utf8.encode(jsonEncode(writes[end].data)).length;
+        if (end > start && batchBytes + writeBytes > 8 * 1024 * 1024) break;
+        batchBytes += writeBytes;
+        end++;
+      }
       final batch = firestore.batch();
       for (final write in writes.sublist(start, end)) {
         batch.set(write.reference, write.data, SetOptions(merge: true));

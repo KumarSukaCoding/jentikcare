@@ -71,7 +71,7 @@ class _SettingsPageState extends State<SettingsPage> {
           "Semua data SQLite di perangkat ini akan disalin ke akun "
           "${user.email ?? 'Firebase'} dan tetap disimpan di perangkat. "
           "Pastikan akun ini pemilik data. Migrasi membutuhkan internet. "
-          "Foto rumah dan RT akan diunggah ke Firebase Storage.",
+          "Foto RT dan rumah dikompres lalu disimpan di Firestore.",
         ),
         actions: [
           TextButton(
@@ -273,8 +273,8 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 8),
           const Text(
             "Salin data SQLite perangkat ini ke Firestore. Data lokal tidak "
-            "dihapus. Foto lokal ikut diunggah ke Firebase Storage; Firestore "
-            "menyimpan path foto, bukan data gambar.",
+            "dihapus. Foto dikompres hingga maksimal 650 KiB lalu disimpan "
+            "langsung di dokumen Firestore.",
           ),
           if (_isMigrating) ...[
             const SizedBox(height: 12),

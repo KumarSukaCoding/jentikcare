@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../services/photo_firestore_service.dart';
+
 class PhotoImage extends StatelessWidget {
   final String? data;
   final double width;
@@ -39,16 +41,16 @@ class PhotoImage extends StatelessWidget {
   }
 
   Widget _placeholder(BuildContext context) => Container(
-        width: width,
-        height: height,
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        alignment: Alignment.center,
-        child: Icon(
-          placeholderIcon,
-          size: 32,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-      );
+    width: width,
+    height: height,
+    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+    alignment: Alignment.center,
+    child: Icon(
+      placeholderIcon,
+      size: 32,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    ),
+  );
 }
 
 class PhotoPicker extends StatefulWidget {
@@ -105,12 +107,11 @@ class _PhotoPickerState extends State<PhotoPicker> {
       if (file == null || !mounted) return;
       final bytes = await file.readAsBytes();
       if (!mounted) return;
-      widget.onChanged(base64Encode(bytes));
+      widget.onChanged(PhotoFirestoreService.compressBytes(bytes));
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal memilih foto: $error')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal memilih foto: $error')));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -149,7 +150,9 @@ class _PhotoPickerState extends State<PhotoPicker> {
                           height: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : Icon(hasPhoto ? Icons.edit_outlined : Icons.add_a_photo),
+                      : Icon(
+                          hasPhoto ? Icons.edit_outlined : Icons.add_a_photo,
+                        ),
                   label: Text(hasPhoto ? 'Ganti foto' : 'Pilih foto'),
                 ),
               ),

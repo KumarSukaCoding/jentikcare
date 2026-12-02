@@ -5,34 +5,25 @@ group, house, and inspection history.
 
 ## Firebase configuration
 
-The Android app uses Firebase Authentication (email/password), Cloud
-Firestore, and Firebase Storage. `android/app/google-services.json` must
+The Android app uses Firebase Authentication (email/password) and Cloud
+Firestore. `android/app/google-services.json` must
 belong to Firebase project `jentikcare` and match the Android application ID.
 
-Before using photo transfer:
+Firestore Security Rules can be deployed from the project root:
 
-1. In Firebase Console, open **Build → Storage** and click **Get started** to
-   create the project's Storage bucket. Choose its location carefully.
-2. From the project root, deploy the owner-only Storage rules:
-
-   ```powershell
-   firebase deploy --project jentikcare --only storage
-   ```
-
-   The signed-in user can read and write only objects under their own
-   `users/{uid}/` path. Uploads are limited to image files up to 10 MB.
-
-Firebase Storage may require a billing plan for the project's bucket. Review
-the current Firebase pricing and project plan in Firebase Console before
-enabling it.
+```powershell
+firebase deploy --project jentikcare --only firestore:rules
+```
 
 ## Photo transfer
 
 RT and house photos are retained as Base64 in local SQLite. When **Kirim data
-dan foto ke Firebase** is run from Settings, the app uploads those images to
-Firebase Storage and stores each Storage path in the corresponding Firestore
-document. On another device, **Unduh data baru dari Firebase** downloads the
-image bytes into that device's SQLite database so the existing photo UI can
-display them.
+dan foto ke Firebase** is run from Settings, the app compresses each image to
+at most 650 KiB and stores its Base64 data in the corresponding Firestore
+document. This stays below Firestore's 1 MiB per-document limit. On another
+device, **Unduh data baru dari Firebase** copies the image into that device's
+SQLite database so the existing photo UI can display it.
 
-This transfer is manual; changes are not synchronized automatically.
+No Firebase Storage bucket or Storage billing plan is needed. Firestore
+reads/writes and stored photo data still count toward Firestore quotas and
+pricing. Photo transfer is manual; changes are not synchronized automatically.
