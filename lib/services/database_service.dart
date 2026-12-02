@@ -220,8 +220,15 @@ CREATE TABLE pemeriksaan (
             'nama': document['nama'] as String,
             'rw': document['rw'] as String? ?? '',
             'keterangan': document['keterangan'] as String? ?? '',
-            'foto': '',
+            'foto': document['foto'] as String? ?? '',
           },
+        );
+        await _updateCloudPhoto(
+          txn,
+          'kelompok_rt',
+          uid,
+          cloudId,
+          document['foto'],
         );
         localIds['kelompok_rt']![cloudId] = result.id;
         if (result.inserted) imported++;
@@ -241,8 +248,9 @@ CREATE TABLE pemeriksaan (
           'pemilik': document['pemilik'] as String,
           'alamat': document['alamat'] as String,
           'catatan': document['catatan'] as String? ?? '',
-          'foto': '',
+          'foto': document['foto'] as String? ?? '',
         });
+        await _updateCloudPhoto(txn, 'rumah', uid, cloudId, document['foto']);
         localIds['rumah']![cloudId] = result.id;
         if (result.inserted) imported++;
       }
@@ -298,6 +306,22 @@ CREATE TABLE pemeriksaan (
       'cloud_id': cloudId,
     });
     return (id: id, inserted: true);
+  }
+
+  static Future<void> _updateCloudPhoto(
+    Transaction txn,
+    String table,
+    String uid,
+    String cloudId,
+    Object? photo,
+  ) async {
+    if (photo is! String || photo.isEmpty) return;
+    await txn.update(
+      table,
+      {'foto': photo},
+      where: 'owner_uid = ? AND cloud_id = ?',
+      whereArgs: [uid, cloudId],
+    );
   }
 
   // ---------------- Wilayah ----------------

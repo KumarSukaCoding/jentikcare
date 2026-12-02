@@ -1,30 +1,38 @@
-# jentikcare_final
+# JentikCare
 
-A new Flutter project.
+Flutter application for recording mosquito-larvae inspections by region, RT
+group, house, and inspection history.
 
-## Getting Started
+## Firebase configuration
 
-This project is a starting point for a Flutter application.
+The Android app uses Firebase Authentication (email/password), Cloud
+Firestore, and Firebase Storage. `android/app/google-services.json` must
+belong to Firebase project `jentikcare` and match the Android application ID.
 
-A few resources to get you started if this is your first Flutter project:
+Before using photo transfer:
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+1. In Firebase Console, open **Build → Storage** and click **Get started** to
+   create the project's Storage bucket. Choose its location carefully.
+2. From the project root, deploy the owner-only Storage rules:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+   ```powershell
+   firebase deploy --project jentikcare --only storage
+   ```
 
-## Akun lokal
+   The signed-in user can read and write only objects under their own
+   `users/{uid}/` path. Uploads are limited to image files up to 10 MB.
 
-Pengguna dapat mendaftar dengan username dan password langsung dari halaman
-login. Akun disimpan di perangkat/browser yang digunakan; akun dan data tidak
-tersinkron ke perangkat lain. Data JentikCare pada satu perangkat dipakai
-bersama oleh akun-akun lokal di perangkat tersebut. Password disimpan sebagai
-hash bersalt, bukan teks biasa. Cache sesi akun lama dihapus satu kali saat
-aplikasi diperbarui.
+Firebase Storage may require a billing plan for the project's bucket. Review
+the current Firebase pricing and project plan in Firebase Console before
+enabling it.
 
-Akun lokal tidak menggantikan autentikasi server dan tidak menyediakan
-pemulihan password. Gunakan backend bila memerlukan sinkronisasi atau
-perlindungan data tingkat server.
+## Photo transfer
+
+RT and house photos are retained as Base64 in local SQLite. When **Kirim data
+dan foto ke Firebase** is run from Settings, the app uploads those images to
+Firebase Storage and stores each Storage path in the corresponding Firestore
+document. On another device, **Unduh data baru dari Firebase** downloads the
+image bytes into that device's SQLite database so the existing photo UI can
+display them.
+
+This transfer is manual; changes are not synchronized automatically.

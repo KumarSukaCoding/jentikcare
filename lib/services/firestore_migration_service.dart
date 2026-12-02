@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth_service.dart';
 import 'database_service.dart';
+import 'photo_cloud_storage_service.dart';
 
 typedef MigrationProgressCallback = void Function(
   int completed,
@@ -55,6 +56,11 @@ class FirestoreMigrationService {
       0,
       (accumulated, value) => accumulated + value,
     );
+    final photoCount = [
+      ...localData['kelompok_rt']!,
+      ...localData['rumah']!,
+    ].where((row) => (row['foto'] as String?)?.isNotEmpty ?? false).length;
+    final totalOperations = total + photoCount;
     if (total == 0) {
       return const MigrationResult(
         wilayah: 0,
@@ -98,6 +104,7 @@ class FirestoreMigrationService {
     }
 
     final writes = <_MigrationWrite>[];
+    var completed = 0;
     for (final row in localData['wilayah']!) {
       final localId = _localId(row);
       writes.add(
@@ -117,42 +124,54 @@ class FirestoreMigrationService {
     for (final row in localData['kelompok_rt']!) {
       final localId = _localId(row);
       final wilayahId = (row['wilayah_id'] as num).toInt();
+      final documentId = documentIds['kelompok_rt']![tableIdsKey(localId)]!;
+      final photo = row['foto'] as String? ?? '';
+      final data = <String, Object?>{
+        'wilayahId': _mappedId(documentIds, 'wilayah', wilayahId),
+        'nama': row['nama'],
+        'rw': row['rw'] ?? '',
+        'keterangan': row['keterangan'] ?? '',
+        'sourceDeviceId': deviceId,
+        'sourceLocalId': localId,
+        'migrationVersion': 1,
+      };
+      if (photo.isNotEmpty) {
+        data['photoStoragePath'] = await PhotoCloudStorageService.uploadBase64(
+          collection: 'kelompok_rt',
+          documentId: documentId,
+          photoBase64: photo,
+        );
+        completed++;
+        onProgress?.call(completed, totalOperations, 'foto kelompok RT');
+      }
       writes.add(
-        _MigrationWrite(
-          collectionPaths['kelompok_rt']!,
-          documentIds['kelompok_rt']![tableIdsKey(localId)]!,
-          {
-            'wilayahId': _mappedId(documentIds, 'wilayah', wilayahId),
-            'nama': row['nama'],
-            'rw': row['rw'] ?? '',
-            'keterangan': row['keterangan'] ?? '',
-            'hasLocalPhoto': _hasLocalPhoto(row),
-            'sourceDeviceId': deviceId,
-            'sourceLocalId': localId,
-            'migrationVersion': 1,
-          },
-        ),
+        _MigrationWrite(collectionPaths['kelompok_rt']!, documentId, data),
       );
     }
     for (final row in localData['rumah']!) {
       final localId = _localId(row);
       final rtId = (row['rt_id'] as num).toInt();
-      writes.add(
-        _MigrationWrite(
-          collectionPaths['rumah']!,
-          documentIds['rumah']![tableIdsKey(localId)]!,
-          {
-            'rtId': _mappedId(documentIds, 'kelompok_rt', rtId),
-            'pemilik': row['pemilik'],
-            'alamat': row['alamat'],
-            'catatan': row['catatan'] ?? '',
-            'hasLocalPhoto': _hasLocalPhoto(row),
-            'sourceDeviceId': deviceId,
-            'sourceLocalId': localId,
-            'migrationVersion': 1,
-          },
-        ),
-      );
+      final documentId = documentIds['rumah']![tableIdsKey(localId)]!;
+      final photo = row['foto'] as String? ?? '';
+      final data = <String, Object?>{
+        'rtId': _mappedId(documentIds, 'kelompok_rt', rtId),
+        'pemilik': row['pemilik'],
+        'alamat': row['alamat'],
+        'catatan': row['catatan'] ?? '',
+        'sourceDeviceId': deviceId,
+        'sourceLocalId': localId,
+        'migrationVersion': 1,
+      };
+      if (photo.isNotEmpty) {
+        data['photoStoragePath'] = await PhotoCloudStorageService.uploadBase64(
+          collection: 'rumah',
+          documentId: documentId,
+          photoBase64: photo,
+        );
+        completed++;
+        onProgress?.call(completed, totalOperations, 'foto rumah');
+      }
+      writes.add(_MigrationWrite(collectionPaths['rumah']!, documentId, data));
     }
     for (final row in localData['pemeriksaan']!) {
       final localId = _localId(row);
@@ -176,7 +195,6 @@ class FirestoreMigrationService {
       );
     }
 
-    var completed = 0;
     for (var start = 0; start < writes.length; start += _batchSize) {
       final end = min(start + _batchSize, writes.length);
       final batch = firestore.batch();
@@ -184,8 +202,12 @@ class FirestoreMigrationService {
         batch.set(write.reference, write.data, SetOptions(merge: true));
       }
       await batch.commit();
-      completed = end;
-      onProgress?.call(completed, total, writes[end - 1].collectionName);
+      completed += end - start;
+      onProgress?.call(
+        completed,
+        totalOperations,
+        writes[end - 1].collectionName,
+      );
     }
 
     for (final table in counts.keys) {
@@ -218,9 +240,6 @@ class FirestoreMigrationService {
   static String tableIdsKey(int id) => id.toString();
 
   static int _localId(Map<String, Object?> row) => (row['id'] as num).toInt();
-
-  static bool _hasLocalPhoto(Map<String, Object?> row) =>
-      (row['foto'] as String?)?.isNotEmpty ?? false;
 
   static String _mappedId(
     Map<String, Map<String, String>> ids,
