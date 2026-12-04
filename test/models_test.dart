@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jentikcare_final/models/rumah.dart';
 import 'package:jentikcare_final/models/kelompok_rt.dart';
+import 'package:jentikcare_final/models/pemeriksaan.dart';
+import 'package:jentikcare_final/models/rumah.dart';
 import 'package:jentikcare_final/models/stats.dart';
 
 Rumah rumah(int? positif) => Rumah(
@@ -29,8 +30,48 @@ void main() {
     expect(s.persen, 75.0);
   });
 
+  test('ABJ dihitung dari rumah aman dibanding rumah diperiksa', () {
+    final s = Stat.from([rumah(null), rumah(0), rumah(2)]);
+
+    expect(s.abj, 50.0);
+    expect(Stat.abjTargetPercent, 95.0);
+  });
+
   test('persentase 0 bila belum ada rumah', () {
     expect(Stat.from(const <Rumah>[]).persen, 0);
+    expect(Stat.from(const <Rumah>[]).abj, 0);
+  });
+
+  test('model pemeriksaan menyimpan jenis penampungan dan tindakan', () {
+    final pemeriksaan = Pemeriksaan(
+      id: 1,
+      rumahId: 2,
+      tanggal: DateTime(2025, 1, 2),
+      jumlahWadah: 3,
+      jumlahPositif: 1,
+      jenisPenampungan: const ['Bak mandi', 'Ember'],
+      tindakan: 'Menguras dan menutup wadah',
+      namaKader: 'Kader',
+    );
+    final map = pemeriksaan.toMap();
+    final restored = Pemeriksaan.fromMap({'id': 1, ...map});
+
+    expect(restored.jenisPenampungan, ['Bak mandi', 'Ember']);
+    expect(restored.tindakan, 'Menguras dan menutup wadah');
+  });
+
+  test('pemeriksaan lama tanpa kolom tambahan tetap dapat dibaca', () {
+    final restored = Pemeriksaan.fromMap({
+      'id': 1,
+      'rumah_id': 2,
+      'tanggal': '2025-01-02T00:00:00.000',
+      'jumlah_wadah': 3,
+      'jumlah_positif': 0,
+      'nama_kader': 'Kader',
+    });
+
+    expect(restored.jenisPenampungan, isEmpty);
+    expect(restored.tindakan, isEmpty);
   });
 
   test('rumah tanpa pemeriksaan tetap memiliki nilai riwayat null', () {

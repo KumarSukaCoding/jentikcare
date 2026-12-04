@@ -177,6 +177,10 @@ class FirestoreMigrationService {
             'tanggal': row['tanggal'],
             'jumlahWadah': row['jumlah_wadah'],
             'jumlahPositif': row['jumlah_positif'],
+            'jenisPenampungan': jsonDecode(
+              row['jenis_penampungan'] as String? ?? '[]',
+            ),
+            'tindakan': row['tindakan'] ?? '',
             'namaKader': row['nama_kader'],
             'catatan': row['catatan'] ?? '',
             'sourceDeviceId': deviceId,

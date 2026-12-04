@@ -2,6 +2,8 @@ import 'kelompok_rt.dart';
 import 'rumah.dart';
 
 class Stat {
+  static const double abjTargetPercent = 95;
+
   final int total;
   final int positif;
   final int aman;
@@ -22,6 +24,7 @@ class Stat {
   int get belum => total - diperiksa;
   double get persen => total == 0 ? 0 : diperiksa / total * 100;
   double get persenPositif => diperiksa == 0 ? 0 : positif / diperiksa * 100;
+  double get abj => diperiksa == 0 ? 0 : aman / diperiksa * 100;
 }
 
 class RtStat {

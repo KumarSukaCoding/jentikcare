@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../models/pemeriksaan.dart';
 import '../models/rumah.dart';
 import '../services/database_service.dart';
@@ -48,9 +49,9 @@ class _RumahDetailPageState extends State<RumahDetailPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() => loading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal memuat detail rumah: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Gagal memuat detail rumah: $e')));
     }
   }
 
@@ -67,7 +68,8 @@ class _RumahDetailPageState extends State<RumahDetailPage> {
     final ok = await confirmDelete(
       context,
       title: 'Hapus rumah?',
-      message: 'Rumah ${r.pemilik} beserta ${riwayat.length} riwayat '
+      message:
+          'Rumah ${r.pemilik} beserta ${riwayat.length} riwayat '
           'pemeriksaan akan dihapus permanen.',
     );
     if (!ok) return;
@@ -89,8 +91,7 @@ class _RumahDetailPageState extends State<RumahDetailPage> {
     final ok = await confirmDelete(
       context,
       title: 'Hapus pemeriksaan?',
-      message:
-          'Pemeriksaan tanggal ${formatTanggal(p.tanggal)} akan dihapus.',
+      message: 'Pemeriksaan tanggal ${formatTanggal(p.tanggal)} akan dihapus.',
     );
     if (!ok) return;
     await DatabaseService.deletePemeriksaan(p.id!);
@@ -98,16 +99,16 @@ class _RumahDetailPageState extends State<RumahDetailPage> {
   }
 
   Widget info(IconData icon, String text) => Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: 18),
-            const SizedBox(width: 8),
-            Expanded(child: Text(text)),
-          ],
-        ),
-      );
+    padding: const EdgeInsets.only(top: 6),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 18),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text)),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -120,8 +121,9 @@ class _RumahDetailPageState extends State<RumahDetailPage> {
             : [
                 IconButton(icon: const Icon(Icons.edit), onPressed: editRumah),
                 IconButton(
-                    icon: const Icon(Icons.delete, color: Colors.red),
-                    onPressed: deleteRumah),
+                  icon: const Icon(Icons.delete, color: Colors.red),
+                  onPressed: deleteRumah,
+                ),
               ],
       ),
       floatingActionButton: r == null
@@ -161,18 +163,26 @@ class _RumahDetailPageState extends State<RumahDetailPage> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: Text(r.pemilik,
-                                      style: const TextStyle(
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.bold)),
+                                  child: Text(
+                                    r.pemilik,
+                                    style: const TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                                 ),
                                 StatusChip(status: r.status),
                               ],
                             ),
                             info(Icons.home, r.alamat),
-                            info(Icons.groups, '${r.rtLabel} • ${r.wilayahNama}'),
-                            info(Icons.history,
-                                '${riwayat.length} riwayat pemeriksaan'),
+                            info(
+                              Icons.groups,
+                              '${r.rtLabel} • ${r.wilayahNama}',
+                            ),
+                            info(
+                              Icons.history,
+                              '${riwayat.length} riwayat pemeriksaan',
+                            ),
                             if (r.catatan.isNotEmpty)
                               info(Icons.notes, r.catatan),
                           ],
@@ -180,9 +190,13 @@ class _RumahDetailPageState extends State<RumahDetailPage> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    const Text('Riwayat Pemeriksaan',
-                        style: TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.bold)),
+                    const Text(
+                      'Riwayat Pemeriksaan',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     if (riwayat.isEmpty)
                       const EmptyState(
@@ -204,8 +218,10 @@ class _RumahDetailPageState extends State<RumahDetailPage> {
       child: ListTile(
         leading: CircleAvatar(
           backgroundColor: color.withAlpha(40),
-          child: Icon(p.positif ? Icons.warning : Icons.check_circle,
-              color: color),
+          child: Icon(
+            p.positif ? Icons.warning : Icons.check_circle,
+            color: color,
+          ),
         ),
         title: Text(
           '${formatTanggal(p.tanggal)} • ${p.positif ? 'Positif' : 'Aman'}',
@@ -214,6 +230,8 @@ class _RumahDetailPageState extends State<RumahDetailPage> {
         subtitle: Text(
           '${p.jumlahPositif} dari ${p.jumlahWadah} wadah positif\n'
           'Kader: ${p.namaKader}'
+          '${p.jenisPenampungan.isEmpty ? '' : '\nJenis penampungan: ${p.jenisPenampungan.join(', ')}'}'
+          '${p.tindakan.isEmpty ? '' : '\nTindakan: ${p.tindakan}'}'
           '${p.catatan.isEmpty ? '' : '\nCatatan: ${p.catatan}'}',
         ),
         isThreeLine: true,

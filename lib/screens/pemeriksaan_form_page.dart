@@ -1,10 +1,22 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../models/pemeriksaan.dart';
 import '../models/rumah.dart';
 import '../services/database_service.dart';
 import '../services/storage_service.dart';
 import '../utils/format.dart';
 import '../widgets/counter_wadah.dart';
+
+const _jenisPenampunganOptions = [
+  'Bak mandi',
+  'Ember',
+  'Drum',
+  'Toren air',
+  'Tempayan',
+  'Vas bunga',
+  'Tempat minum hewan',
+  'Lainnya',
+];
 
 /// Form tambah/edit pemeriksaan untuk satu rumah.
 /// Pemeriksaan baru selalu menambah riwayat (tidak menimpa yang lama).
@@ -31,7 +43,10 @@ class _PemeriksaanFormPageState extends State<PemeriksaanFormPage> {
   late final TextEditingController positif;
   late final TextEditingController kader;
   late final TextEditingController catatan;
+  late final TextEditingController tindakan;
+  late final Set<String> jenisPenampungan;
   late DateTime tanggal;
+  String? jenisPenampunganError;
 
   bool get isEdit => widget.pemeriksaan != null;
 
@@ -40,10 +55,13 @@ class _PemeriksaanFormPageState extends State<PemeriksaanFormPage> {
     super.initState();
     final p = widget.pemeriksaan;
     wadah = TextEditingController(
-        text: '${p?.jumlahWadah ?? widget.initialWadah ?? 0}');
+      text: '${p?.jumlahWadah ?? widget.initialWadah ?? 0}',
+    );
     positif = TextEditingController(text: '${p?.jumlahPositif ?? 0}');
     kader = TextEditingController(text: p?.namaKader ?? '');
     catatan = TextEditingController(text: p?.catatan ?? '');
+    tindakan = TextEditingController(text: p?.tindakan ?? '');
+    jenisPenampungan = {...?p?.jenisPenampungan};
     final now = DateTime.now();
     tanggal = p?.tanggal ?? DateTime(now.year, now.month, now.day);
     if (!isEdit) loadKader();
@@ -60,6 +78,7 @@ class _PemeriksaanFormPageState extends State<PemeriksaanFormPage> {
     positif.dispose();
     kader.dispose();
     catatan.dispose();
+    tindakan.dispose();
     super.dispose();
   }
 
@@ -104,9 +123,18 @@ class _PemeriksaanFormPageState extends State<PemeriksaanFormPage> {
     final totalWadah = int.parse(wadah.text);
     final totalPositif = int.parse(positif.text);
     if (totalPositif > totalWadah) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Jumlah positif tidak boleh melebihi jumlah wadah.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Jumlah positif tidak boleh melebihi jumlah wadah.'),
+        ),
+      );
+      return;
+    }
+    if (totalPositif > 0 && jenisPenampungan.isEmpty) {
+      setState(() {
+        jenisPenampunganError =
+            'Pilih minimal satu jenis penampungan yang positif.';
+      });
       return;
     }
     final data = Pemeriksaan(
@@ -115,6 +143,9 @@ class _PemeriksaanFormPageState extends State<PemeriksaanFormPage> {
       tanggal: tanggal,
       jumlahWadah: totalWadah,
       jumlahPositif: totalPositif,
+      jenisPenampungan: totalPositif == 0 ? const [] : jenisPenampungan.toList()
+        ..sort(),
+      tindakan: tindakan.text.trim(),
       namaKader: kader.text.trim(),
       catatan: catatan.text.trim(),
     );
@@ -163,7 +194,8 @@ class _PemeriksaanFormPageState extends State<PemeriksaanFormPage> {
     final r = widget.rumah;
     return Scaffold(
       appBar: AppBar(
-          title: Text(isEdit ? 'Edit Pemeriksaan' : 'Pemeriksaan Baru')),
+        title: Text(isEdit ? 'Edit Pemeriksaan' : 'Pemeriksaan Baru'),
+      ),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -176,18 +208,77 @@ class _PemeriksaanFormPageState extends State<PemeriksaanFormPage> {
                 Card(
                   child: ListTile(
                     leading: const Icon(Icons.home),
-                    title: Text(r.pemilik,
-                        style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle:
-                        Text('${r.alamat}\n${r.rtLabel} • ${r.wilayahNama}'),
+                    title: Text(
+                      r.pemilik,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text(
+                      '${r.alamat}\n${r.rtLabel} • ${r.wilayahNama}',
+                    ),
                     isThreeLine: true,
                   ),
                 ),
                 const SizedBox(height: 14),
-                field('Jumlah Tempat Penampungan Air', wadah,
-                    numeric: true, counter: true),
-                field('Jumlah Penampungan Positif', positif,
-                    numeric: true, counter: true),
+                field(
+                  'Jumlah Tempat Penampungan Air',
+                  wadah,
+                  numeric: true,
+                  counter: true,
+                ),
+                field(
+                  'Jumlah Penampungan Positif',
+                  positif,
+                  numeric: true,
+                  counter: true,
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Jenis Penampungan Positif',
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          for (final jenis in _jenisPenampunganOptions)
+                            FilterChip(
+                              label: Text(jenis),
+                              selected: jenisPenampungan.contains(jenis),
+                              onSelected: (selected) {
+                                setState(() {
+                                  if (selected) {
+                                    jenisPenampungan.add(jenis);
+                                  } else {
+                                    jenisPenampungan.remove(jenis);
+                                  }
+                                  if (jenisPenampungan.isNotEmpty) {
+                                    jenisPenampunganError = null;
+                                  }
+                                });
+                              },
+                            ),
+                        ],
+                      ),
+                      if (jenisPenampunganError != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6, left: 12),
+                          child: Text(
+                            jenisPenampunganError!,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                field('Tindakan yang Dilakukan', tindakan, maxLines: 2),
                 field('Nama Kader Pemeriksa', kader),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 14),
@@ -202,16 +293,17 @@ class _PemeriksaanFormPageState extends State<PemeriksaanFormPage> {
                     ),
                   ),
                 ),
-                field('Catatan Tambahan', catatan,
-                    optional: true, maxLines: 3),
+                field('Catatan Tambahan', catatan, optional: true, maxLines: 3),
                 const SizedBox(height: 8),
                 FilledButton.icon(
                   onPressed: submit,
                   icon: const Icon(Icons.save),
                   label: Text(
-                      isEdit ? 'Simpan Perubahan' : 'Simpan Pemeriksaan'),
+                    isEdit ? 'Simpan Perubahan' : 'Simpan Pemeriksaan',
+                  ),
                   style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(50)),
+                    minimumSize: const Size.fromHeight(50),
+                  ),
                 ),
               ],
             ),

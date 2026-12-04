@@ -3,6 +3,23 @@
 Flutter application for recording mosquito-larvae inspections by region, RT
 group, house, and inspection history.
 
+## Features
+
+- Local CRUD for regions, RT groups, houses, and inspection history using
+  SQLite.
+- Inspection records include container counts, positive container types,
+  actions taken, inspecting cadre, date, and optional notes.
+- Dashboard summaries and RT recaps calculate the larva-free index (ABJ) from
+  the latest status of each house:
+
+  `ABJ = houses with no positive containers / inspected houses * 100`
+
+  ABJ is shown as 0% when no houses have been inspected. The target is at least
+  95%; the dashboard uses green for values at or above the target and orange
+  otherwise.
+- Profile and display preferences are stored locally. Firebase transfer and
+  photo sharing are optional, manually started additional features.
+
 ## Firebase configuration
 
 The Android app uses Firebase Authentication (email/password) and Cloud
@@ -27,3 +44,15 @@ SQLite database so the existing photo UI can display it.
 No Firebase Storage bucket or Storage billing plan is needed. Firestore
 reads/writes and stored photo data still count toward Firestore quotas and
 pricing. Photo transfer is manual; changes are not synchronized automatically.
+
+## Run and test
+
+```powershell
+flutter pub get
+flutter run
+flutter test
+flutter analyze
+```
+
+Core application code is under `lib/`; focused model, widget, storage, and
+photo-transfer tests are under `test/`.

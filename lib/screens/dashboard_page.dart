@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../models/kelompok_rt.dart';
 import '../models/pemeriksaan.dart';
 import '../models/rumah.dart';
@@ -56,9 +57,8 @@ class _DashboardPageState extends State<DashboardPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() => loading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal memuat data: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal memuat data: $e')));
     }
   }
 
@@ -84,52 +84,70 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget statGrid(Stat s) {
-    return LayoutBuilder(builder: (context, c) {
-      final cols = c.maxWidth >= 760 ? 3 : 2;
-      return GridView(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: cols,
-          crossAxisSpacing: 16,
-          mainAxisSpacing: 16,
-          mainAxisExtent: 154,
-        ),
-        children: [
-          SummaryCard(
+    return LayoutBuilder(
+      builder: (context, c) {
+        final cols = c.maxWidth >= 760 ? 3 : 2;
+        return GridView(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: cols,
+            crossAxisSpacing: 16,
+            mainAxisSpacing: 16,
+            mainAxisExtent: 154,
+          ),
+          children: [
+            SummaryCard(
               title: 'Total Rumah',
               value: '${s.total}',
               icon: Icons.home_work,
-              color: Colors.blue),
-          SummaryCard(
+              color: Colors.blue,
+            ),
+            SummaryCard(
               title: 'Sudah Diperiksa',
               value: '${s.diperiksa}',
               icon: Icons.fact_check,
-              color: Colors.teal),
-          SummaryCard(
+              color: Colors.teal,
+            ),
+            SummaryCard(
               title: 'Belum Diperiksa',
               value: '${s.belum}',
               icon: Icons.pending_actions,
-              color: Colors.blueGrey),
-          SummaryCard(
+              color: Colors.blueGrey,
+            ),
+            SummaryCard(
               title: 'Rumah Positif',
               value: '${s.positif}',
               icon: Icons.warning_amber,
               color: Colors.red,
-              subtitle: '${s.persenPositif.toStringAsFixed(1)}% dari diperiksa'),
-          SummaryCard(
+              subtitle: '${s.persenPositif.toStringAsFixed(1)}% dari diperiksa',
+            ),
+            SummaryCard(
               title: 'Rumah Aman',
               value: '${s.aman}',
               icon: Icons.verified,
-              color: Colors.green),
-          SummaryCard(
+              color: Colors.green,
+            ),
+            SummaryCard(
               title: 'Persentase Diperiksa',
               value: '${s.persen.toStringAsFixed(1)}%',
               icon: Icons.analytics,
-              color: Colors.orange),
-        ],
-      );
-    });
+              color: Colors.orange,
+            ),
+            SummaryCard(
+              title: 'ABJ Wilayah',
+              value: '${s.abj.toStringAsFixed(1)}%',
+              icon: Icons.health_and_safety,
+              color: s.abj >= Stat.abjTargetPercent
+                  ? Colors.green
+                  : Colors.orange,
+              subtitle:
+                  'Target minimal ${Stat.abjTargetPercent.toStringAsFixed(0)}%',
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Widget rtCard(RtStat item) {
@@ -150,42 +168,53 @@ class _DashboardPageState extends State<DashboardPage> {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .primaryContainer
+                      color: Theme.of(context).colorScheme.primaryContainer
                           .withAlpha(150),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     alignment: Alignment.center,
-                    child: Icon(Icons.groups,
-                        color: Theme.of(context).colorScheme.primary),
+                    child: Icon(
+                      Icons.groups,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(item.rt.label,
-                        style: const TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.w700)),
+                    child: Text(
+                      item.rt.label,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.secondaryContainer,
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: Text('${s.persen.toStringAsFixed(0)}%',
-                        style: TextStyle(
-                          color:
-                              Theme.of(context).colorScheme.onSecondaryContainer,
-                          fontWeight: FontWeight.w700,
-                        )),
+                    child: Text(
+                      '${s.persen.toStringAsFixed(0)}%',
+                      style: TextStyle(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSecondaryContainer,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ],
               ),
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text(item.rt.wilayahNama,
-                    style: TextStyle(fontSize: 12, color: muted)),
+                child: Text(
+                  item.rt.wilayahNama,
+                  style: TextStyle(fontSize: 12, color: muted),
+                ),
               ),
               const SizedBox(height: 16),
               LinearProgressIndicator(
@@ -202,6 +231,13 @@ class _DashboardPageState extends State<DashboardPage> {
                   _rtMetric('Diperiksa', s.diperiksa, muted),
                   _rtMetric('Belum', s.belum, muted),
                   _rtMetric('Positif', s.positif, Colors.red),
+                  _rtMetric(
+                    'ABJ',
+                    s.abj,
+                    s.abj >= Stat.abjTargetPercent
+                        ? Colors.green
+                        : Colors.orange,
+                  ),
                 ],
               ),
             ],
@@ -211,15 +247,18 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _rtMetric(String label, int value, Color color) => RichText(
-        text: TextSpan(
-          style: TextStyle(fontSize: 12, color: color),
-          children: [
-            TextSpan(text: '$value ', style: const TextStyle(fontWeight: FontWeight.w700)),
-            TextSpan(text: label),
-          ],
+  Widget _rtMetric(String label, num value, Color color) => RichText(
+    text: TextSpan(
+      style: TextStyle(fontSize: 12, color: color),
+      children: [
+        TextSpan(
+          text: '${value is double ? '${value.toStringAsFixed(1)}%' : value} ',
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
-      );
+        TextSpan(text: label),
+      ],
+    ),
+  );
 
   Widget welcomeCard(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -269,13 +308,19 @@ class _DashboardPageState extends State<DashboardPage> {
         final illustration = Container(
           width: 112,
           height: 112,
-          margin: EdgeInsets.only(left: compact ? 0 : 24, top: compact ? 18 : 0),
+          margin: EdgeInsets.only(
+            left: compact ? 0 : 24,
+            top: compact ? 18 : 0,
+          ),
           decoration: BoxDecoration(
             color: Colors.white.withAlpha(30),
             borderRadius: BorderRadius.circular(32),
           ),
-          child: const Icon(Icons.health_and_safety_outlined,
-              color: Colors.white, size: 62),
+          child: const Icon(
+            Icons.health_and_safety_outlined,
+            color: Colors.white,
+            size: 62,
+          ),
         );
         return Container(
           padding: const EdgeInsets.all(24),
@@ -290,10 +335,13 @@ class _DashboardPageState extends State<DashboardPage> {
           child: compact
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [message, Align(
-                    alignment: Alignment.centerRight,
-                    child: illustration,
-                  )],
+                  children: [
+                    message,
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: illustration,
+                    ),
+                  ],
                 )
               : Row(
                   children: [
@@ -307,22 +355,25 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget sectionTitle(String title, String subtitle) => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title,
-                style:
-                    const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 3),
-            Text(subtitle,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontSize: 13,
-                )),
-          ],
+    padding: const EdgeInsets.only(bottom: 14),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
         ),
-      );
+        const SizedBox(height: 3),
+        Text(
+          subtitle,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 13,
+          ),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -367,10 +418,9 @@ class _DashboardPageState extends State<DashboardPage> {
                     if (perRt.isNotEmpty)
                       LayoutBuilder(
                         builder: (context, constraints) {
-                          final columns =
-                              constraints.maxWidth >= 780 ? 2 : 1;
-                          final width = (constraints.maxWidth -
-                                  (columns - 1) * 16) /
+                          final columns = constraints.maxWidth >= 780 ? 2 : 1;
+                          final width =
+                              (constraints.maxWidth - (columns - 1) * 16) /
                               columns;
                           return Wrap(
                             spacing: 16,
@@ -406,12 +456,14 @@ class _DashboardPageState extends State<DashboardPage> {
                               color: p.positif ? Colors.red : Colors.green,
                             ),
                           ),
-                          title: Text(p.pemilik,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w700)),
+                          title: Text(
+                            p.pemilik,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
                           subtitle: Text(
-                              '${p.rtNama} • ${formatTanggal(p.tanggal)}\n'
-                              '${p.jumlahPositif}/${p.jumlahWadah} wadah positif'),
+                            '${p.rtNama} • ${formatTanggal(p.tanggal)}\n'
+                            '${p.jumlahPositif}/${p.jumlahWadah} wadah positif',
+                          ),
                           isThreeLine: true,
                         ),
                       ),

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:path/path.dart';
@@ -28,7 +30,7 @@ class DatabaseService {
     }
     return openDatabase(
       path,
-      version: 3,
+      version: 4,
       onConfigure: (d) => d.execute('PRAGMA foreign_keys = ON'),
       onCreate: (d, version) async {
         await d.execute('''
@@ -70,6 +72,8 @@ CREATE TABLE pemeriksaan (
   tanggal TEXT NOT NULL,
   jumlah_wadah INTEGER NOT NULL CHECK (jumlah_wadah >= 0),
   jumlah_positif INTEGER NOT NULL CHECK (jumlah_positif >= 0),
+  jenis_penampungan TEXT NOT NULL DEFAULT '[]',
+  tindakan TEXT NOT NULL DEFAULT '',
   nama_kader TEXT NOT NULL,
   catatan TEXT NOT NULL DEFAULT '',
   owner_uid TEXT NOT NULL DEFAULT '',
@@ -115,6 +119,20 @@ CREATE TABLE pemeriksaan (
             );
             await _ensureColumn(d, table, 'cloud_id', 'cloud_id TEXT');
           }
+        }
+        if (oldVersion < 4) {
+          await _ensureColumn(
+            d,
+            'pemeriksaan',
+            'jenis_penampungan',
+            "jenis_penampungan TEXT NOT NULL DEFAULT '[]'",
+          );
+          await _ensureColumn(
+            d,
+            'pemeriksaan',
+            'tindakan',
+            "tindakan TEXT NOT NULL DEFAULT ''",
+          );
         }
       },
     );
@@ -272,6 +290,12 @@ CREATE TABLE pemeriksaan (
             'tanggal': document['tanggal'] as String,
             'jumlah_wadah': (document['jumlahWadah'] as num).toInt(),
             'jumlah_positif': (document['jumlahPositif'] as num).toInt(),
+            'jenis_penampungan': jsonEncode(
+              ((document['jenisPenampungan'] as List?) ?? const [])
+                  .map((value) => value as String)
+                  .toList(),
+            ),
+            'tindakan': document['tindakan'] as String? ?? '',
             'nama_kader': document['namaKader'] as String,
             'catatan': document['catatan'] as String? ?? '',
           },
